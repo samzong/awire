@@ -103,7 +103,7 @@ sources:
 Validate the generated CLI before publishing it:
 
 ```sh
-lathe bootstrap
+go tool lathe bootstrap -manifest cmd/awirectl/cli.yaml -overlay internal/overlay
 go mod tidy
 go build -o bin/awirectl ./cmd/awirectl
 bin/awirectl commands --json

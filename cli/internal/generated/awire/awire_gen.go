@@ -3,12 +3,11 @@
 package awire
 
 import (
-	"github.com/spf13/cobra"
-
 	"github.com/lathe-cli/lathe/pkg/runtime"
+	"github.com/spf13/cobra"
 )
 
-const generatedSchemaVersion = 9
+const generatedSchemaVersion = 27
 
 func Mount(root *cobra.Command) error {
 	if err := runtime.AssertSchema(generatedSchemaVersion); err != nil {
@@ -25,7 +24,7 @@ func MountFlat(root *cobra.Command) error {
 }
 
 var Specs = []runtime.CommandSpec{
-	{
+	runtime.CommandSpec{
 		Group:       "Channels",
 		Use:         "create",
 		Short:       "Create a delivery channel.",
@@ -35,153 +34,456 @@ var Specs = []runtime.CommandSpec{
 		RequestBody: &runtime.RequestBody{
 			Required:  true,
 			MediaType: "application/json",
-			Schema:    &runtime.SchemaSpec{Type: "object", Properties: map[string]*runtime.SchemaSpec{"bot_token": &runtime.SchemaSpec{Type: "string"}, "chat_id": &runtime.SchemaSpec{Type: "string"}, "kind": &runtime.SchemaSpec{Type: "string"}, "name": &runtime.SchemaSpec{Type: "string"}, "sign_secret": &runtime.SchemaSpec{Type: "string"}, "webhook_url": &runtime.SchemaSpec{Type: "string"}}, Required: []string{"name"}},
+			Schema: &runtime.SchemaSpec{
+				Type: "object",
+				Properties: map[string]*runtime.SchemaSpec{"bot_token": &runtime.SchemaSpec{
+					Type: "string",
+				}, "chat_id": &runtime.SchemaSpec{
+					Type: "string",
+				}, "kind": &runtime.SchemaSpec{
+					Type: "string",
+					Enum: []string{"feishu", "slack", "telegram"},
+				}, "name": &runtime.SchemaSpec{
+					Type: "string",
+				}, "sign_secret": &runtime.SchemaSpec{
+					Type: "string",
+				}, "webhook_url": &runtime.SchemaSpec{
+					Type:   "string",
+					Format: "uri",
+				}},
+				Required: []string{"name"},
+			},
+		},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
+		},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
 		},
 	},
-	{
-		Group:   "Channels",
-		Use:     "delete",
-		Short:   "Delete an unused delivery channel.",
-		Example: "awirectl channels delete --id 2b2ed599-697c-4e83-93f4-92f18f5254e9 -o json\n",
-		Notes:   []string{"Channel must have zero attached repos before deletion."},
-		KnownErrors: []runtime.KnownError{
-			{Status: 404, Cause: "Channel id does not exist"},
-			{Status: 409, Cause: "Channel still referenced by one or more repos (response includes repos[])"},
-		},
+	runtime.CommandSpec{
+		Group:       "Channels",
+		Use:         "delete",
+		Short:       "Delete an unused delivery channel.",
+		Example:     "awirectl channels delete --id 2b2ed599-697c-4e83-93f4-92f18f5254e9 -o json\n",
 		OperationID: "deleteChannel",
 		Method:      "DELETE",
 		PathTpl:     "/api/v1/channels/{id}",
-		Params: []runtime.ParamSpec{
-			{Name: "id", Flag: "id", In: "path", GoType: "string", Help: "id (path, required)", Required: true},
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Name:     "id",
+			Flag:     "id",
+			In:       "path",
+			GoType:   "string",
+			Help:     "id (path, required)",
+			Required: true,
+		}},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
 		},
-		Output: runtime.OutputHints{ResponseMediaType: "application/json"},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
+		Notes: []string{"Channel must have zero attached repos before deletion."},
+		KnownErrors: []runtime.KnownError{runtime.KnownError{
+			Status: 404,
+			Cause:  "Channel id does not exist",
+		}, runtime.KnownError{
+			Status: 409,
+			Cause:  "Channel still referenced by one or more repos (response includes repos[])",
+		}},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "Channels",
 		Use:         "get",
 		Short:       "Get one delivery channel.",
 		OperationID: "getChannel",
 		Method:      "GET",
 		PathTpl:     "/api/v1/channels/{id}",
-		Params: []runtime.ParamSpec{
-			{Name: "id", Flag: "id", In: "path", GoType: "string", Help: "id (path, required)", Required: true},
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Name:     "id",
+			Flag:     "id",
+			In:       "path",
+			GoType:   "string",
+			Help:     "id (path, required)",
+			Required: true,
+		}},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
 		},
-		Output: runtime.OutputHints{ResponseMediaType: "application/json"},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "Channels",
 		Use:         "list",
 		Short:       "List delivery channels.",
 		OperationID: "listChannels",
 		Method:      "GET",
 		PathTpl:     "/api/v1/channels",
-		Output:      runtime.OutputHints{ListPath: "channels", DefaultColumns: []string{"name", "kind", "id", "chat_id", "created_at", "updated_at"}, ResponseMediaType: "application/json"},
+		Output: runtime.OutputHints{
+			ListPath:          "channels",
+			DefaultColumns:    []string{"name", "kind", "id", "chat_id", "created_at", "updated_at"},
+			ResponseMediaType: "application/json",
+		},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
+	runtime.CommandSpec{
 		Group: "Channels",
 		Use:   "test",
-		Shortcuts: []runtime.CommandShortcut{
-			{Use: "ping"},
-		},
+		Shortcuts: []runtime.CommandShortcut{runtime.CommandShortcut{
+			Use: "ping",
+		}},
 		Short:       "Send a test card through a delivery channel.",
-		Example:     "awirectl channels test --channel_id 2b2ed599-697c-4e83-93f4-92f18f5254e9 -o json\nawirectl ping --channel_id 2b2ed599-697c-4e83-93f4-92f18f5254e9 -o json\n",
+		Example:     "awirectl channels test --channel_id 2b2ed599-697c-4e83-93f4-92f18f5254e9 -o json\nawirectl ping --channel_id \"name:Feishu alerts\" -o json\n",
 		OperationID: "testChannel",
 		Method:      "POST",
 		PathTpl:     "/api/v1/channels/{id}/test",
-		Params: []runtime.ParamSpec{
-			{Name: "id", Flag: "channel_id", In: "path", GoType: "string", Help: "Delivery channel ID (UUID)", Required: true},
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Resolve: &runtime.ResolutionSpec{
+				Lookup: runtime.Lookup{
+					OperationID: "listChannels",
+					ListPath:    "channels",
+					MatchField:  "name",
+					ValueField:  "id",
+				},
+				Operation: runtime.CommandSpec{
+					Group:       "Channels",
+					Use:         "list",
+					Short:       "List delivery channels.",
+					OperationID: "listChannels",
+					Method:      "GET",
+					PathTpl:     "/api/v1/channels",
+					Output: runtime.OutputHints{
+						ListPath:          "channels",
+						DefaultColumns:    []string{"name", "kind", "id", "chat_id", "created_at", "updated_at"},
+						ResponseMediaType: "application/json",
+					},
+					Security: &runtime.SecurityHint{
+						Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+							Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+								Name:   "bearerAuth",
+								Type:   "http",
+								Scheme: "bearer",
+							}},
+						}},
+					},
+				},
+			},
+			Name:     "id",
+			Flag:     "channel_id",
+			In:       "path",
+			GoType:   "string",
+			Help:     "Delivery channel UUID or name:<exact channel name>. Use name:<name> to look up an ID. Preview skips the lookup.",
+			Required: true,
+		}},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
 		},
-		Output: runtime.OutputHints{ResponseMediaType: "application/json"},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "Channels",
 		Use:         "update",
 		Short:       "Update a delivery channel.",
 		OperationID: "updateChannel",
 		Method:      "PUT",
 		PathTpl:     "/api/v1/channels/{id}",
-		Params: []runtime.ParamSpec{
-			{Name: "id", Flag: "id", In: "path", GoType: "string", Help: "id (path, required)", Required: true},
-		},
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Name:     "id",
+			Flag:     "id",
+			In:       "path",
+			GoType:   "string",
+			Help:     "id (path, required)",
+			Required: true,
+		}},
 		RequestBody: &runtime.RequestBody{
 			Required:  true,
 			MediaType: "application/json",
-			Schema:    &runtime.SchemaSpec{Type: "object", Properties: map[string]*runtime.SchemaSpec{"bot_token": &runtime.SchemaSpec{Type: "string"}, "chat_id": &runtime.SchemaSpec{Type: "string"}, "kind": &runtime.SchemaSpec{Type: "string"}, "name": &runtime.SchemaSpec{Type: "string"}, "sign_secret": &runtime.SchemaSpec{Type: "string"}, "webhook_url": &runtime.SchemaSpec{Type: "string"}}},
+			Schema: &runtime.SchemaSpec{
+				Type: "object",
+				Properties: map[string]*runtime.SchemaSpec{"bot_token": &runtime.SchemaSpec{
+					Type:     "string",
+					Nullable: true,
+				}, "chat_id": &runtime.SchemaSpec{
+					Type:     "string",
+					Nullable: true,
+				}, "kind": &runtime.SchemaSpec{
+					Type: "string",
+					Enum: []string{"feishu", "slack", "telegram"},
+				}, "name": &runtime.SchemaSpec{
+					Type: "string",
+				}, "sign_secret": &runtime.SchemaSpec{
+					Type:     "string",
+					Nullable: true,
+				}, "webhook_url": &runtime.SchemaSpec{
+					Type:   "string",
+					Format: "uri",
+				}},
+			},
 		},
-		Output: runtime.OutputHints{ResponseMediaType: "application/json"},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
+		},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
-		Group:         "Repos",
-		Use:           "create",
-		Short:         "Create a repository route.",
-		Example:       "awirectl repos create \\\n  --set full_name=octocat/Hello-World \\\n  --set channel_id=2b2ed599-697c-4e83-93f4-92f18f5254e9 \\\n  --set 'events=[\"pull_request.opened\"]'\n",
+	runtime.CommandSpec{
+		Group:       "Repos",
+		Use:         "create",
+		Short:       "Create a repository route.",
+		Example:     "awirectl repos create \\\n  --full_name octocat/Hello-World \\\n  --channel_id 2b2ed599-697c-4e83-93f4-92f18f5254e9 \\\n  --events pull_request.opened\n",
+		OperationID: "createRepo",
+		Method:      "POST",
+		PathTpl:     "/api/v1/repos",
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Name:     "channel_id",
+			Flag:     "channel_id",
+			In:       "body",
+			GoType:   "string",
+			Help:     "channel_id (body, required)",
+			Required: true,
+		}, runtime.ParamSpec{
+			Name:   "events",
+			Flag:   "events",
+			In:     "body",
+			GoType: "[]string",
+			Help:   "events (body)",
+		}, runtime.ParamSpec{
+			Name:     "full_name",
+			Flag:     "full_name",
+			In:       "body",
+			GoType:   "string",
+			Help:     "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner. (body, required)",
+			Required: true,
+		}, runtime.ParamSpec{
+			Name:   "webhook_secret",
+			Flag:   "webhook_secret",
+			In:     "body",
+			GoType: "string",
+			Help:   "webhook_secret (body)",
+		}},
+		RequestBody: &runtime.RequestBody{
+			Required:  true,
+			MediaType: "application/json",
+			Schema: &runtime.SchemaSpec{
+				Type: "object",
+				Properties: map[string]*runtime.SchemaSpec{"channel_id": &runtime.SchemaSpec{
+					Type: "string",
+				}, "events": &runtime.SchemaSpec{
+					Type: "array",
+					Items: &runtime.SchemaSpec{
+						Type: "string",
+					},
+				}, "full_name": &runtime.SchemaSpec{
+					Type:        "string",
+					Description: "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner.",
+				}, "webhook_secret": &runtime.SchemaSpec{
+					Type: "string",
+				}},
+				Required: []string{"full_name", "channel_id"},
+			},
+		},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
+		},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 		Prerequisites: []string{"Create a delivery channel first: use webhook_url for Feishu/Slack or bot_token plus chat_id for Telegram."},
-		OperationID:   "createRepo",
-		Method:        "POST",
-		PathTpl:       "/api/v1/repos",
-		RequestBody: &runtime.RequestBody{
-			Required:  true,
-			MediaType: "application/json",
-			Schema:    &runtime.SchemaSpec{Type: "object", Properties: map[string]*runtime.SchemaSpec{"channel_id": &runtime.SchemaSpec{Type: "string"}, "events": &runtime.SchemaSpec{Type: "array", Items: &runtime.SchemaSpec{Type: "string"}}, "full_name": &runtime.SchemaSpec{Type: "string"}, "webhook_secret": &runtime.SchemaSpec{Type: "string"}}, Required: []string{"full_name", "channel_id"}},
-		},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "Repos",
 		Use:         "delete",
 		Short:       "Delete a repository route.",
 		OperationID: "deleteRepo",
 		Method:      "DELETE",
 		PathTpl:     "/api/v1/repos/{full_name}",
-		Params: []runtime.ParamSpec{
-			{Name: "full_name", Flag: "full_name", In: "path", GoType: "string", Help: "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner. Slashes must be URL-encoded in raw HTTP paths. (path, required)", Required: true},
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Name:     "full_name",
+			Flag:     "full-name",
+			Aliases:  []string{"full_name"},
+			In:       "path",
+			GoType:   "string",
+			Help:     "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner. Slashes must be URL-encoded in raw HTTP paths. (path, required)",
+			Required: true,
+		}},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
 		},
-		Output: runtime.OutputHints{ResponseMediaType: "application/json"},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "Repos",
 		Use:         "get",
 		Short:       "Get one repository route.",
 		OperationID: "getRepo",
 		Method:      "GET",
 		PathTpl:     "/api/v1/repos/{full_name}",
-		Params: []runtime.ParamSpec{
-			{Name: "full_name", Flag: "full_name", In: "path", GoType: "string", Help: "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner. Slashes must be URL-encoded in raw HTTP paths. (path, required)", Required: true},
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Name:     "full_name",
+			Flag:     "full-name",
+			Aliases:  []string{"full_name"},
+			In:       "path",
+			GoType:   "string",
+			Help:     "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner. Slashes must be URL-encoded in raw HTTP paths. (path, required)",
+			Required: true,
+		}},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
 		},
-		Output: runtime.OutputHints{ResponseMediaType: "application/json"},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "Repos",
 		Use:         "list",
 		Short:       "List repository routes.",
 		OperationID: "listRepos",
 		Method:      "GET",
 		PathTpl:     "/api/v1/repos",
-		Output:      runtime.OutputHints{ListPath: "repos", DefaultColumns: []string{"channel_id", "created_at", "full_name", "updated_at", "webhook_secret"}, ResponseMediaType: "application/json"},
+		Output: runtime.OutputHints{
+			ListPath:          "repos",
+			DefaultColumns:    []string{"channel_id", "created_at", "full_name", "updated_at", "webhook_secret"},
+			ResponseMediaType: "application/json",
+		},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "Repos",
 		Use:         "update",
 		Short:       "Update a repository route.",
 		OperationID: "updateRepo",
 		Method:      "PUT",
 		PathTpl:     "/api/v1/repos/{full_name}",
-		Params: []runtime.ParamSpec{
-			{Name: "full_name", Flag: "full_name", In: "path", GoType: "string", Help: "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner. Slashes must be URL-encoded in raw HTTP paths. (path, required)", Required: true},
-		},
+		Params: []runtime.ParamSpec{runtime.ParamSpec{
+			Name:     "full_name",
+			Flag:     "full-name",
+			Aliases:  []string{"full_name"},
+			In:       "path",
+			GoType:   "string",
+			Help:     "Repository route target. Use owner/name for one repo or owner/* for all repos under an owner. Slashes must be URL-encoded in raw HTTP paths. (path, required)",
+			Required: true,
+		}},
 		RequestBody: &runtime.RequestBody{
 			Required:  true,
 			MediaType: "application/json",
-			Schema:    &runtime.SchemaSpec{Type: "object", Properties: map[string]*runtime.SchemaSpec{"channel_id": &runtime.SchemaSpec{Type: "string"}, "events": &runtime.SchemaSpec{Type: "array", Items: &runtime.SchemaSpec{Type: "string"}}, "webhook_secret": &runtime.SchemaSpec{Type: "string"}}},
+			Schema: &runtime.SchemaSpec{
+				Type: "object",
+				Properties: map[string]*runtime.SchemaSpec{"channel_id": &runtime.SchemaSpec{
+					Type: "string",
+				}, "events": &runtime.SchemaSpec{
+					Type: "array",
+					Items: &runtime.SchemaSpec{
+						Type: "string",
+					},
+				}, "webhook_secret": &runtime.SchemaSpec{
+					Type:     "string",
+					Nullable: true,
+				}},
+			},
 		},
-		Output: runtime.OutputHints{ResponseMediaType: "application/json"},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
+		},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
-	{
+	runtime.CommandSpec{
 		Group:       "System",
 		Use:         "get-whoami",
 		Short:       "Check the current awire API token.",
 		OperationID: "getWhoami",
 		Method:      "GET",
 		PathTpl:     "/api/v1/whoami",
-		Output:      runtime.OutputHints{ResponseMediaType: "application/json"},
+		Output: runtime.OutputHints{
+			ResponseMediaType: "application/json",
+		},
+		Security: &runtime.SecurityHint{
+			Requirements: []runtime.SecurityRequirement{runtime.SecurityRequirement{
+				Schemes: []runtime.SecurityScheme{runtime.SecurityScheme{
+					Name:   "bearerAuth",
+					Type:   "http",
+					Scheme: "bearer",
+				}},
+			}},
+		},
 	},
 }
