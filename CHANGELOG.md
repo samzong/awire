@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2-rc.1] - 2026-12-15
+
+### Added
+- **cli:** upgrade Lathe and resolve channel names for ping (#18)
+
 ## [0.2.1] - 2026-11-25
 
 ### Changed
@@ -76,7 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Worker/CSS artifacts.
 - `dev` script now builds CSS before starting wrangler, matching `deploy`.
 
-[Unreleased]: https://github.com/samzong/awire/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/samzong/awire/compare/v0.2.2-rc.1...HEAD
+[0.2.2-rc.1]: https://github.com/samzong/awire/compare/v0.2.1...v0.2.2-rc.1
 [0.2.1]: https://github.com/samzong/awire/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/samzong/awire/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/samzong/awire/releases/tag/v0.1.0
