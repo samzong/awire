@@ -3,7 +3,7 @@ module github.com/samzong/awire/cli
 go 1.26.0
 
 require (
-	github.com/lathe-cli/lathe v0.9.0-rc.3
+	github.com/lathe-cli/lathe v0.9.0
 	github.com/spf13/cobra v1.10.2
 )
 
