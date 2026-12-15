@@ -46,8 +46,7 @@ jobs:
       - name: Regenerate awirectl from pinned lathe
         run: |
           cd cli
-          lathe_version="$(go list -m -f '{{.Version}}' github.com/lathe-cli/lathe)"
-          go run "github.com/lathe-cli/lathe/cmd/lathe@${lathe_version}" bootstrap \
+          go tool lathe bootstrap \
             -manifest cmd/awirectl/cli.yaml \
             -overlay internal/overlay
           gofmt -w internal/generated

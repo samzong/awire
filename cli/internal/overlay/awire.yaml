@@ -24,21 +24,27 @@ commands:
       id:
         flag: channel_id
         required: true
-        help: "Delivery channel ID (UUID)"
+        help: "Delivery channel UUID or name:<exact channel name>"
+        resolve:
+          operation_id: listChannels
+          list_path: channels
+          match_field: name
+          value_field: id
     example: |
       awirectl channels test --channel_id 2b2ed599-697c-4e83-93f4-92f18f5254e9 -o json
-      awirectl ping --channel_id 2b2ed599-697c-4e83-93f4-92f18f5254e9 -o json
+      awirectl ping --channel_id "name:Feishu alerts" -o json
   update-channel:
     use: update
   create-repo:
+    body: {flags: true}
     use: create
     prerequisites:
       - "Create a delivery channel first: use webhook_url for Feishu/Slack or bot_token plus chat_id for Telegram."
     example: |
       awirectl repos create \
-        --set full_name=octocat/Hello-World \
-        --set channel_id=2b2ed599-697c-4e83-93f4-92f18f5254e9 \
-        --set 'events=["pull_request.opened"]'
+        --full_name octocat/Hello-World \
+        --channel_id 2b2ed599-697c-4e83-93f4-92f18f5254e9 \
+        --events pull_request.opened
   delete-repo:
     use: delete
   get-repo:
